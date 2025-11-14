@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | Wool Monitoring</title>
+    <style>
+      
+    body {
+        font-family: 'Georgia', serif;
+        background-color: #cbbba0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+
+    .container {
+        background-color: #a48b72;
+        padding: 2.2rem 2.5rem;
+        border-radius: 12px;
+        width: 400px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        color: #2f1b0e;
+        position: relative;
+    }
+
+    h2 {
+        text-align:center;
+        font-size: 1.8rem;
+        margin-bottom: 1.4rem;
+        font-weight: bold;
+        color: #4b2e1e;
+    }
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    label {
+        font-weight: bold;
+        font-size: 1rem;
+        margin-top: 8px;
+    }
+
+    input {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        color:#4b2e1e;
+        border-radius: 6px;
+        font-size: 1rem;
+        margin-bottom: 6px;
+        box-shadow: 0 2px 3px rgba(0,0,0,0.15);
+    }
+
+    input:focus {
+        outline: none;
+        box-shadow: 0 0 4px #4b2e1e;
+    }
+
+    small, ul {
+        display: none !important; /* hides password help text and rules */
+    }
+
+    button {
+        margin-top: 15px;
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        background-color: #5a3d2b;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+        background-color: #4b2e1e;
+    }
+
+    p {
+        text-align: center;
+        margin-top: 15px;
+        font-size: 0.95rem;
+    }
+
+    a {
+        color: #3b2416;
+        font-weight: bold;
+        text-decoration: underline;
+        transition: color 0.3s;
+    }
+
+    a:hover {
+        color: #5a3d2b;
+    }
+</style>
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Create an Account</h2>
+        <form method="POST">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Sign Up</button>
+        </form>
+        <p>Already have an account? <a href="{% url 'login' %}">Login</a></p>
+    </div>
+</body>
+</html>

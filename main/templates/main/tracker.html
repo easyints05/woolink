@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wool Fabric Trace</title>
+  <style>
+    /* Simple clean styling */
+    :root{ --accent:#2b7a78; --muted:#666; --card:#fff; --bg:#f4f6f8 }
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial; background:var(--bg); color:#222; margin:0; padding:24px}
+    .container{max-width:1000px;margin:0 auto}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+    .card{background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(20,20,30,0.06)}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input[type=text], input[type=date], textarea, select{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:8px;font-size:14px}
+    textarea{min-height:80px}
+    .row{display:flex;gap:10px}
+    button{background:var(--accent);border:0;color:white;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .log{max-height:320px;overflow:auto;margin-top:8px}
+    .entry{border-left:4px solid #ddd;padding:8px 12px;margin-bottom:8px;background:#fbfcfd;border-radius:6px}
+    .trace-link{word-break:break-all;font-size:13px}
+    .small{font-size:13px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    .qr{display:flex;gap:8px;align-items:center}
+    footer{margin-top:18px;font-size:13px;color:var(--muted)}
+  </style>
+
+     <nav>
+     <ul>
+    <li><a href="{% url 'home' %}">Home</a></li>
+    <li><a href="#">Categories</a></li>
+    <li><a href="#">Types</a></li>
+    <!-- <li><a href="">Orders</a></li> -->
+
+    <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'tracker' %}">Tracker</a></li>
+
+    <li><a href="{% url 'view_cart' %}">Cart</a></li>
+</ul>
+
+    </nav>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Wool Fabric Trace</h1>
+      <div class="muted"> Welcome</div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Form / Add trace -->
+      <div class="card">
+        <h3>Register new wool batch</h3>
+        <form id="traceForm">
+          <label>Batch ID</label>
+          <input type="text" id="batchId" placeholder="e.g. WF-2025-001" required />
+
+          <div style="display:flex;gap:10px;margin-top:10px">
+            <div style="flex:1">
+              <label>Farm / Source</label>
+              <input type="text" id="farm" placeholder="Sheep Ranch name" />
+            </div>
+            <div style="width:140px">
+              <label>Date (shearing)</label>
+              <input type="date" id="date" />
+            </div>
+          </div>
+
+          <label style="margin-top:10px">Shepherd / Handler</label>
+          <input type="text" id="handler" placeholder="Person responsible" />
+
+          <label style="margin-top:10px">Weight (kg)</label>
+          <input type="text" id="weight" placeholder="e.g. 12.5" />
+
+          <label style="margin-top:10px">Processing steps (comma separated)</label>
+          <textarea id="steps" placeholder="Sheared, Washed, Carded, Spun, Dyed, Woven"></textarea>
+
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+            <button type="submit">Save record</button>
+            <button type="button" id="saveBackend">Send to backend</button>
+            <div class="muted small">Records saved locally in browser</div>
+          </div>
+        </form>
+
+        <hr style="margin:14px 0" />
+
+        <h4>Quick trace</h4>
+        <div class="toolbar">
+          <input id="qSearch" type="text" placeholder="Search batch id or farm" style="padding:8px;border-radius:8px;border:1px solid #e5e7eb" />
+          <button id="exportCsv">Export CSV</button>
+          <button id="clearAll">Clear all</button>
+        </div>
+
+        <div class="log" id="log"></div>
+      </div>
+
+      <!-- RIGHT: Details / QR / Preview -->
+      <div class="card">
+        <h3>Trace viewer</h3>
+        <div id="preview">
+          <div class="muted">Select a record from the left or scan a QR to view details.</div>
+        </div>
+
+        <hr style="margin:12px 0" />
+
+        <div style="display:flex;gap:10px;align-items:center">
+          <div style="flex:1">
+            <label>Trace URL / QR data</label>
+            <input id="traceInput" type="text" placeholder="Paste trace URL or batch id" />
+          </div>
+          <div style="width:120px;display:flex;flex-direction:column;gap:8px">
+            <button id="viewTrace">View</button>
+            <button id="generateQR">Generate QR</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="qr">
+          <img id="qrImg" alt="QR" style="width:140px;height:140px;border-radius:8px;background:#fff;padding:8px;display:none" />
+          <div style="flex:1">
+            <div class="small muted">QR encodes a shareable trace URL that anyone can open.</div>
+            <div style="margin-top:8px" class="trace-link" id="traceLink"></div>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0" />
+        <h4>Technical notes</h4>
+        <div class="muted small">
+          This demo stores everything in localStorage. To make production-ready:
+          <ul>
+            <li>Create backend endpoints (POST /api/trace, GET /api/trace/:batchId).</li>
+            <li>Store records in a database (Postgres, MySQL, MongoDB).</li>
+            <li>Use authenticated endpoints for updates and signatures to ensure tamper-resistance.</li>
+            <li>Optionally record hashes of records on a blockchain or timestamping service for auditability.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="muted">Demo created for wool fabric trace. You can copy this single-file and open it in browser. To persist between devices, connect the 'Send to backend' button to your API.</footer>
+  </div>
+
+  <script>
+    // Simple frontend trace demo
+    const STORAGE_KEY = 'wool_traces_v1'
+
+    function uid(length=6){ return Math.random().toString(36).slice(2,2+length).toUpperCase() }
+
+    function loadRecords(){
+      try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') }catch(e){return[]}
+    }
+    function saveRecords(records){ localStorage.setItem(STORAGE_KEY, JSON.stringify(records)) }
+
+    function renderLog(filter=''){
+      const log = document.getElementById('log'); log.innerHTML=''
+      const records = loadRecords().filter(r=>{
+        if(!filter) return true
+        const f = filter.toLowerCase()
+        return (r.batchId||'').toLowerCase().includes(f) || (r.farm||'').toLowerCase().includes(f)
+      })
+      if(records.length===0){ log.innerHTML='<div class="muted">No records found</div>'; return }
+      records.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0))
+      for(const r of records){
+        const d = document.createElement('div'); d.className='entry'
+        d.innerHTML = `<strong>${r.batchId}</strong> <div class="muted small">${r.farm||''} • ${r.date||''}</div>
+                       <div style="margin-top:6px" class="small">${r.steps||''}</div>
+                       <div style="margin-top:8px;display:flex;gap:8px">
+                        <button data-id="${r.batchId}" class="viewBtn">View</button>
+                        <button data-id="${r.batchId}" class="shareBtn">Share</button>
+                       </div>`
+        log.appendChild(d)
+      }
+    }
+
+    function showPreview(record){
+      const p = document.getElementById('preview');
+      if(!record){ p.innerHTML = '<div class="muted">Not found</div>'; return }
+      p.innerHTML = `
+        <h4 style="margin:0">${record.batchId}</h4>
+        <div class="muted small">${record.farm || ''} • ${record.date || ''}</div>
+        <p style="margin-top:8px"><strong>Handler:</strong> ${record.handler||'-'}</p>
+        <p><strong>Weight:</strong> ${record.weight||'-'} kg</p>
+        <p><strong>Steps:</strong> ${record.steps||'-'}</p>
+        <p class="muted small">Saved: ${new Date(record.createdAt).toLocaleString()}</p>
+      `
+    }
+
+    // Create shareable URL: encode batchId in hash
+    function makeTraceUrl(batchId){
+      const url = new URL(location.href)
+      url.hash = 'trace='+encodeURIComponent(batchId)
+      return url.toString()
+    }
+
+    document.getElementById('traceForm').addEventListener('submit', e=>{
+      e.preventDefault()
+      const batchId = (document.getElementById('batchId').value || '').trim() || ('B-'+uid(5))
+      const rec = {
+        batchId,
+        farm: document.getElementById('farm').value.trim(),
+        date: document.getElementById('date').value,
+        handler: document.getElementById('handler').value.trim(),
+        weight: document.getElementById('weight').value.trim(),
+        steps: document.getElementById('steps').value.trim(),
+        createdAt: Date.now()
+      }
+      const records = loadRecords()
+      const existing = records.find(r=>r.batchId===rec.batchId)
+      if(existing){
+        // update
+        Object.assign(existing, rec)
+      } else records.push(rec)
+      saveRecords(records)
+      renderLog()
+      showPreview(rec)
+      document.getElementById('batchId').value=''
+      // set trace link and QR
+      const link = makeTraceUrl(rec.batchId)
+      document.getElementById('traceLink').textContent = link
+      // show QR via public API
+      document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(link)
+      document.getElementById('qrImg').style.display = 'block'
+    })
+
+    document.getElementById('qSearch').addEventListener('input', e=> renderLog(e.target.value))
+
+    document.getElementById('log').addEventListener('click', e=>{
+      if(e.target.matches('.viewBtn')){
+        const id = e.target.dataset.id
+        const rec = loadRecords().find(r=>r.batchId===id)
+        showPreview(rec)
+      }
+      if(e.target.matches('.shareBtn')){
+        const id = e.target.dataset.id
+        const link = makeTraceUrl(id)
+        navigator.clipboard?.writeText(link).then(()=> alert('Trace link copied'))
+      }
+    })
+
+    document.getElementById('viewTrace').addEventListener('click', ()=>{
+      const v = document.getElementById('traceInput').value.trim()
+      if(!v) return alert('Enter batch id or paste a trace URL')
+      // If it's a full URL containing #trace=... extract
+      const m = v.match(/[#&]trace=([^&]+)/)
+      const id = m ? decodeURIComponent(m[1]) : v
+      const rec = loadRecords().find(r=>r.batchId===id)
+      if(!rec) return alert('Record not found locally. Use backend to fetch by batch id in production.')
+      showPreview(rec)
+    })
+
+    document.getElementById('generateQR').addEventListener('click', ()=>{
+      const v = document.getElementById('traceInput').value.trim()
+      if(!v) return alert('Enter batch id or trace URL')
+      const m = v.match(/[#&]trace=([^&]+)/)
+      const id = m ? decodeURIComponent(m[1]) : v
+      const link = makeTraceUrl(id)
+      document.getElementById('traceLink').textContent = link
+      document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(link)
+      document.getElementById('qrImg').style.display = 'block'
+    })
+
+    document.getElementById('clearAll').addEventListener('click', ()=>{
+      if(!confirm('Clear all local records?')) return
+      localStorage.removeItem(STORAGE_KEY)
+      renderLog()
+      document.getElementById('preview').innerHTML = '<div class="muted">Select a record from the left or scan a QR to view details.</div>'
+      document.getElementById('traceLink').textContent=''
+      document.getElementById('qrImg').style.display='none'
+    })
+
+    document.getElementById('exportCsv').addEventListener('click', ()=>{
+      const records = loadRecords();
+      if(records.length===0){ alert('No records to export'); return }
+      const header = ['batchId','farm','date','handler','weight','steps','createdAt']
+      const rows = [header.join(',')]
+      for(const r of records){
+        rows.push([r.batchId,r.farm,r.date,r.handler,r.weight, '"'+(r.steps||'')+'"', new Date(r.createdAt).toISOString()].join(','))
+      }
+      const blob = new Blob([rows.join('\n')], {type:'text/csv'})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a'); a.href=url; a.download='wool_traces.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
+    })
+
+    // Send to backend - demo: it will attempt JSON POST to /api/trace (you should update this URL)
+    document.getElementById('saveBackend').addEventListener('click', async ()=>{
+      const records = loadRecords()
+      if(records.length===0) return alert('No records to send')
+      // Example: send each record to backend
+      const endpoint = "https://127.0.0.1:8000/api/trace/";
+      if(!endpoint) return
+      try{
+        for(const r of records){
+          
+          await fetch(endpoint, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)});
+        }
+        alert('Sent records (demo). Check server logs.')
+      }catch(err){ alert('Failed to send: '+err.message) }
+    })
+
+    
+    window.addEventListener('load', ()=>{
+      renderLog()
+      const h = location.hash
+      if(h && h.includes('trace=')){
+        const m = h.match(/trace=([^&]+)/)
+        if(m){
+          const id = decodeURIComponent(m[1])
+          const rec = loadRecords().find(r=>r.batchId===id)
+          if(rec) showPreview(rec)
+        }
+      }
+    })
+  </script>
+</body>
+</html>
